@@ -9,7 +9,7 @@
   int xPos;
   int yPos;
   int width;
-  int height;
+  int height;   
   int xvelc;
   int yvelc;
   bool isActive;
@@ -27,15 +27,16 @@ int score = 0;
 
 
 
-Texture2D backgroundboard(){
+Texture2D backgroundImageGen(char* imagePath){
 
-  Image checkedBackground = GenImageChecked(SCREENWIDTH,SCREENHEIGHT,40,40,BLUE,SKYBLUE);
-  Texture2D backgroundimg = LoadTextureFromImage(checkedBackground);
-  UnloadImage(checkedBackground);
+  Image bgImage = LoadImage(imagePath);
+  ImageResize(&bgImage,SCREENWIDTH,SCREENHEIGHT);
+  Texture2D backgroundimg = LoadTextureFromImage(bgImage);
+  UnloadImage(bgImage);
 
   return backgroundimg;
 }
- Texture2D texturebg;
+ Texture2D menubg,gamebg;
  Sound meow;
  
 void initGameObj(int xposition, int yposition, int width, int height,int xvel,int yvel,bool state, Color bodyColor, struct gameObj *box){
@@ -99,7 +100,20 @@ int main(void){
 
   InitWindow(SCREENWIDTH,SCREENHEIGHT,"MeowCATCH"); 
   InitAudioDevice();
-  texturebg = backgroundboard();
+
+  menubg = backgroundImageGen("assets/game.jpg");
+  gamebg = backgroundImageGen("assets/game.jpg");
+  
+  Font font = LoadFontEx("assets/Daydream.otf",96,0,0);
+  Vector2 FontPosition = {(float)SCREENWIDTH/3.5 , (float)SCREENWIDTH/3.0};
+  Vector2 endScreenfont = {(float)SCREENWIDTH/2.5,(float)SCREENHEIGHT/2 - 40};
+  Vector2 endScreenfont2 ={(float)SCREENWIDTH / 8 ,(float)SCREENHEIGHT /2 };
+  Vector2 howToplay = {10.0f,10.0f};
+  Vector2 scorepos = {10.0f,30.0f}; 
+  
+  Music music = LoadMusicStream("assets/music2.mp3");
+  PlayMusicStream(music);
+
   SetTargetFPS(60);
   
   initGameObj( SCREENWIDTH / 2 - 40, SCREENHEIGHT - 80,80,80,5,5,true,RED,&player);
@@ -122,17 +136,17 @@ int main(void){
  if (enemyTexture.id == 0){
     TraceLog(LOG_ERROR, "failed to load cat.png");
   } // Vector2 ballPosition = {(float)SCREENWIDTH/2, (float)SCREENWIDTH/2};
-
+ 
   while(!WindowShouldClose()){
      BeginDrawing();
      ClearBackground(RAYWHITE);
-
+     UpdateMusicStream(music);
 
     switch (currentScreen) {
       case START_SCREEN:
-       DrawTexture(texturebg,0,0,WHITE); 
+       DrawTexture(menubg,0,0,WHITE); 
        if (IsKeyDown(KEY_ENTER)) currentScreen = GAME_SCREEN;
-       DrawText("Press ENTER to Sart",SCREENWIDTH / 4 ,SCREENHEIGHT /2, 35, RED);
+       DrawTextEx(font, "Press ENTER to Sart",FontPosition, 35,0, ORANGE);
       break;
       case GAME_SCREEN:
        playerControls();
@@ -140,18 +154,18 @@ int main(void){
        enemyCollision();
        enemyFall();
        ClearBackground(RAYWHITE);
-       DrawTexture(texturebg,0,0,WHITE); 
+       DrawTexture(gamebg,0,0,WHITE); 
        DrawTexture(playerTexture,player.xPos,player.yPos,WHITE);
        if(enemy.isActive){
          DrawTexture(enemyTexture,enemy.xPos,enemy.yPos,WHITE);
        }
-       DrawText("Use arrows to move",10,10,20,DARKGRAY);
-       DrawText(TextFormat("Score: %i", score),10,30,25,DARKGRAY);
+       DrawTextEx(font,"Use arrows to move",howToplay,20, 0,DARKGRAY);
+       DrawTextEx(font,TextFormat("Score: %i", score),scorepos,25,0,DARKGRAY);
       break;
       case END_SCREEN:
-      DrawTexture(texturebg,0,0,WHITE); 
-      DrawText("You Lost Press ENTER to Play Again",SCREENWIDTH / 8 ,SCREENHEIGHT /2 ,35, RED);
-      DrawText(TextFormat("You Scored: %i", score),SCREENWIDTH/2.5,SCREENHEIGHT/2 - 40,30,DARKGRAY);
+      DrawTexture(menubg,0,0,WHITE); 
+      DrawTextEx(font,"You Lost Press ENTER to Play Again",endScreenfont2 ,35,0, ORANGE);
+      DrawTextEx(font,TextFormat("You Scored: %i", score),endScreenfont,30,0,DARKGRAY);
       if (IsKeyDown(KEY_ENTER)){
          
          currentScreen = GAME_SCREEN;
@@ -165,8 +179,11 @@ int main(void){
   
   UnloadTexture(playerTexture);
   UnloadTexture(enemyTexture);
-  UnloadTexture(texturebg);
+  UnloadTexture(menubg);
+  UnloadTexture(gamebg);
   UnloadSound(meow);
+  UnloadMusicStream(music);
+  UnloadFont(font);
   CloseAudioDevice();
   CloseWindow();
   return 0;
